@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ImBroke</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Patrick+Hand&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2ebdf,#1b1916);--paper:light-dark(#fbf7ef,#26231f);--ink:light-dark(#1d1b19,#efe6d6);--soft:light-dark(#6b645b,#a99f90);--red:light-dark(#d95b4f,#e06a5d);--redink:#fff8ee;--green:light-dark(#2f7d4f,#6cc08e);--line:light-dark(#d8cfc0,#3d3832)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 "Patrick Hand",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.bar,.menu button,.big{font-family:"Architects Daughter","Patrick Hand",cursive;font-weight:400}
+button,input,select,textarea{font:inherit;color:inherit}
+.win{background:var(--paper);border:3px solid var(--ink);border-radius:6px 3px 7px 4px;box-shadow:5px 5px 0 var(--ink)}
+.bar{display:flex;align-items:center;gap:10px;background:var(--ink);color:var(--paper);padding:3px 10px;font-size:17px;border-radius:2px 1px 0 0}
+.bar .t{flex:1}
+.bar .bx{display:flex;gap:4px}.bar .bx i{width:15px;height:15px;border:2px solid var(--paper);display:block;border-radius:2px}
+.in{padding:14px 16px}
+.hand{border:2.5px solid var(--ink);border-radius:255px 12px 225px 12px/12px 225px 12px 255px;background:var(--paper);padding:6px 16px;cursor:pointer;min-height:44px}
+.hand:hover{background:var(--bg)}.hand:active{transform:translate(2px,2px)}
+.hand.on{background:var(--ink);color:var(--paper)}
+.hand.red{background:var(--red);color:var(--redink);border-color:var(--ink)}
+:focus-visible{outline:3px dashed var(--red);outline-offset:3px}
+input,select,textarea{width:100%;font-size:18px;background:var(--paper);border:2.5px solid var(--ink);border-radius:4px 8px 5px 7px;padding:8px 10px;min-height:44px}
+label{display:block;font-size:16px;color:var(--soft);margin:10px 0 3px}
+.money{font-variant-numeric:tabular-nums}
+.muted{color:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:1100px;margin:0 auto;padding:22px 16px 60px}
+.app>.bar{font-size:20px;padding:6px 12px}
+.menu{display:flex;flex-wrap:wrap;gap:4px 18px;padding:6px 14px;border-bottom:3px solid var(--ink)}
+.menu button{background:none;border:0;padding:6px 4px;font-size:19px;cursor:pointer;min-height:44px;border-bottom:3px solid transparent}
+.menu button.on{border-bottom-color:var(--red)}
+.acct{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:15px}.acct .chip{border-bottom:2px solid var(--ink)}
+.desk{padding:20px 16px 24px;display:grid;gap:22px;background:repeating-linear-gradient(0deg,transparent 0 31px,var(--line) 31px 32px)}
+.note{font-size:15px;padding:8px 14px;border-top:2px dashed var(--ink)}
+</style>
+<div class="wrap">
+<style>
+.gate{max-width:460px;margin:8vh auto 0}
+.gate h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0 0 8px}
+.gate .hand{width:100%;font-size:20px;margin-top:16px}
+#gerr{color:var(--red);margin-top:10px}
+</style>
+<div class="win gate" id="gate" hidden>
+  <div class="bar"><span class="t">ImBroke · sign in</span><span class="bx"><i></i><i></i><i></i></span></div>
+  <div class="in">
+    <h1>Your taka diary</h1>
+    <p class="muted" id="gmsg">Sign in with Google to see your saved spending, income and Pabo / Dibo on any device.</p>
+    <button class="hand" id="gbtn" type="button">Sign in with Google</button>
+    <div id="gerr"></div>
+  </div>
+</div>
+<div class="win app" hidden>
+  <div class="bar"><span class="t">ImBroke</span><span class="bx"><i></i><i></i><i></i></span></div>
+  <nav class="menu" aria-label="Sections">
+    <button data-v="home" class="on">Home</button>
+    <button data-v="hist">History</button>
+    <button data-v="debt">Pabo / Dibo</button>
+    <span class="acct"><span class="muted" id="who"></span><button class="chip" id="out" type="button">Sign out</button></span>
+  </nav>
+
+<!-- HOME -->
+<style>
+.home{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}
+@media(max-width:760px){.home{grid-template-columns:minmax(0,1fr)}}
+.bal .big{font-size:clamp(40px,8vw,60px);line-height:1.05;margin:2px 0 6px}
+.bal .big.neg{color:var(--red)}
+.load{height:26px;border:2.5px solid var(--ink);border-radius:3px;padding:3px;margin:8px 0 4px}
+.load b{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--ink) 0 9px,transparent 9px 13px);width:0}
+.load.hot b{background:repeating-linear-gradient(90deg,var(--red) 0 9px,transparent 9px 13px)}
+.seg{display:flex;gap:10px;margin-bottom:4px}.seg .hand{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{border:2px solid var(--ink);border-radius:20px 8px 18px 9px;background:none;padding:2px 11px;cursor:pointer;font-size:16px;min-height:34px}
+.chip:hover{background:var(--bg)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.go{width:100%;margin-top:14px;font-size:20px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stat{border:2.5px solid var(--ink);border-radius:5px 9px 4px 8px;padding:10px 12px}
+.stat h3{margin:0;font-size:16px}
+.stat .sp{font-size:clamp(24px,4vw,30px);line-height:1.1;font-family:"Architects Daughter",cursive}
+.stat .ic{font-size:15px;color:var(--green)}
+.warn{background:var(--red);color:var(--redink)}
+.warn .bar{background:var(--ink);color:var(--paper)}
+.warn ul{margin:0;padding-left:20px}
+.ok{font-size:16px}
+.side{display:grid;gap:22px}
+</style>
+<section class="desk home" id="v-home">
+  <div class="side">
+    <div class="win bal">
+      <div class="bar"><span class="t">Balance</span><span class="bx"><i></i><i></i></span></div>
+      <div class="in">
+        <div class="muted">Taka in hand right now</div>
+        <div class="big money" id="bal">৳0</div>
+        <div class="muted" id="mline">This month spent</div>
+        <div class="load" id="mload"><b id="mbar"></b></div>
+        <div class="muted ok" id="sync">Loading your saved data…</div>
+      </div>
+    </div>
+
+    <div class="win">
+      <div class="bar"><span class="t">New entry</span><span class="bx"><i></i></span></div>
+      <form class="in" id="txf" autocomplete="off">
+        <div class="seg" role="group" aria-label="Entry type">
+          <button type="button" class="hand on" data-k="out">− I spent</button>
+          <button type="button" class="hand" data-k="in">+ I got taka</button>
+        </div>
+        <div class="row2">
+          <div><label for="t-amt">Amount (৳)</label><input id="t-amt" type="number" inputmode="decimal" min="0" step="any" required placeholder="250"></div>
+          <div><label for="t-date">Date</label><input id="t-date" type="date" required></div>
+        </div>
+        <label for="t-what" id="t-whatl">Spent on what?</label>
+        <input id="t-what" required maxlength="80" placeholder="Lunch, rickshaw, bill…">
+        <div class="chips" id="chips"></div>
+        <label for="t-note">Little note (optional)</label>
+        <input id="t-note" maxlength="200" placeholder="with friends at Dhanmondi">
+        <button class="hand go" id="t-go">Save spend</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="side">
+    <div class="win">
+      <div class="bar"><span class="t">Spending</span><span class="bx"><i></i><i></i><i></i></span></div>
+      <div class="in stats" id="stats"></div>
+    </div>
+    <div class="win warn" id="warn" hidden>
+      <div class="bar"><span class="t">⚠ Warning</span><span class="bx"><i></i></span></div>
+      <div class="in"><ul id="warnl"></ul>
+        <button class="hand" style="margin-top:10px" data-jump="debt">Open Pabo / Dibo</button></div>
+    </div>
+    <div class="win">
+      <div class="bar"><span class="t">Recent</span><span class="bx"><i></i></span></div>
+      <div class="in"><div id="recent"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<style>
+.hist{grid-template-columns:minmax(0,1fr)}
+.tools{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.sum{display:flex;flex-wrap:wrap;gap:6px 22px;margin-bottom:8px;font-size:17px}
+.day{font-family:"Architects Daughter",cursive;margin:16px 0 4px;display:flex;justify-content:space-between;border-bottom:2px dashed var(--ink);font-size:16px}
+.tx{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.tx .w{font-size:18px}.tx .n{font-size:15px;color:var(--soft);display:block}
+.tx .a{font-size:19px;white-space:nowrap}.tx .a.in{color:var(--green)}
+.x{border:2px solid var(--ink);background:none;width:36px;height:36px;border-radius:4px;cursor:pointer;font-size:18px;line-height:1}
+.x:hover{background:var(--red);color:var(--redink)}
+.empty{padding:18px 0;color:var(--soft)}
+</style>
+<section class="desk hist" id="v-hist" hidden>
+  <div class="win">
+    <div class="bar"><span class="t">All entries</span><span class="bx"><i></i><i></i><i></i></span></div>
+    <div class="in">
+      <div class="tools">
+        <input id="h-q" type="search" placeholder="Search notes or items…" aria-label="Search">
+        <select id="h-p" aria-label="Period">
+          <option value="day">Today</option><option value="week">This week</option>
+          <option value="month" selected>This month</option><option value="year">This year</option><option value="all">Everything</option>
+        </select>
+      </div>
+      <div class="sum" id="h-sum"></div>
+      <div id="h-list"></div>
+    </div>
+  </div>
+  <div class="win">
+    <div class="bar"><span class="t">Backup</span><span class="bx"><i></i></span></div>
+    <div class="in">
+      <p class="muted" style="margin-top:0">Download a copy of everything now and then. To bring in data from a backup (or from the old Claude version), paste it below and press Import. Entries you already have are skipped.</p>
+      <div class="acts"><button class="hand" id="bk-dl" type="button">Download backup file</button></div>
+      <label for="bk-in">Paste backup here</label>
+      <textarea id="bk-in" rows="3" placeholder='[{"id":"...","k":"tx",...}]'></textarea>
+      <div class="acts"><button class="hand" id="bk-imp" type="button">Import</button><span class="muted" id="bk-msg"></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- DEBTS -->
+<style>
+.debt{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start}
+@media(max-width:760px){.debt{grid-template-columns:minmax(0,1fr)}}
+.tot{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tot div{border:2.5px solid var(--ink);border-radius:6px 3px 8px 4px;padding:8px 12px}
+.tot b{display:block;font-family:"Architects Daughter",cursive;font-size:clamp(22px,4vw,30px);font-weight:400}
+.dcard{border:2.5px solid var(--ink);border-radius:5px 9px 4px 8px;padding:10px 12px;margin-top:12px}
+.dcard.late{background:var(--red);color:var(--redink)}
+.dcard.late .muted{color:var(--redink)}
+.dcard.late .load b{background:repeating-linear-gradient(90deg,var(--redink) 0 9px,transparent 9px 13px)}
+.dcard.late .load{border-color:var(--redink)}
+.dcard.done{opacity:.6}
+.dh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dh h3{margin:0;font-size:20px}
+.tag{font-size:14px;border:2px solid currentColor;border-radius:12px;padding:0 8px;margin-left:6px;vertical-align:2px}
+.pay{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.acts .hand{min-height:40px;padding:4px 12px;font-size:16px}
+.chk{display:flex;gap:8px;align-items:center;font-size:16px;color:var(--soft);margin-top:10px}
+.chk input{width:22px;height:22px;min-height:0}
+.dlist h2{font-size:20px;margin:18px 0 0}
+</style>
+<section class="desk debt" id="v-debt" hidden>
+  <div class="side">
+    <div class="win">
+      <div class="bar"><span class="t">Totals</span><span class="bx"><i></i></span></div>
+      <div class="in tot">
+        <div><span class="muted">Pabo (I'll get)</span><b class="money" id="d-get">৳0</b></div>
+        <div><span class="muted">Dibo (I owe)</span><b class="money" id="d-give">৳0</b></div>
+      </div>
+    </div>
+    <div class="win">
+      <div class="bar"><span class="t">Add Pabo / Dibo</span><span class="bx"><i></i></span></div>
+      <form class="in" id="df" autocomplete="off">
+        <div class="seg" role="group" aria-label="Debt type">
+          <button type="button" class="hand on" data-d="get">Pabo · they owe me</button>
+          <button type="button" class="hand" data-d="give">Dibo · my loan</button>
+        </div>
+        <label for="d-who">Person / place</label>
+        <input id="d-who" required maxlength="60" placeholder="Rafi, bKash loan, bank…">
+        <div class="row2">
+          <div><label for="d-amt">Amount (৳)</label><input id="d-amt" type="number" inputmode="decimal" min="0" step="any" required></div>
+          <div><label for="d-due">Last date</label><input id="d-due" type="date"></div>
+        </div>
+        <label for="d-note">Note (optional)</label>
+        <input id="d-note" maxlength="200" placeholder="for phone repair">
+        <label class="chk"><input type="checkbox" id="d-cash"> <span id="d-cashl">I gave this cash now (take it out of my balance)</span></label>
+        <button class="hand go">Save</button>
+      </form>
+    </div>
+  </div>
+  <div class="win">
+    <div class="bar"><span class="t">Who owes what</span><span class="bx"><i></i><i></i><i></i></span></div>
+    <div class="in dlist" id="dlist"></div>
+  </div>
+</section>
+
+  <div class="note muted" id="foot">Week runs Saturday to Friday. Your entries are saved to your Google account through Firebase, so they show on your phone and PC.</div>
+</div>
+</div>
+
+<style>
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9;width:min(420px,92vw)}
+.toast .in{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:8px 12px}
+</style>
+<div class="win toast" id="toast" hidden role="status">
+  <div class="bar"><span class="t">Info</span><span class="bx"><i></i></span></div>
+  <div class="in"><span id="toastm"></span><button class="hand" id="undo" hidden>Undo</button></div>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {initializeFirestore,getFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+// ===== Paste your Firebase config here =====
+const FB_CONFIG = {
+  apiKey: "AIzaSyDDo3OtROWWhraYPKZ-WBbUkFHrz8IlX7s",
+  authDomain: "takalog-e9a0f.firebaseapp.com",
+  projectId: "takalog-e9a0f",
+  storageBucket: "takalog-e9a0f.firebasestorage.app",
+  messagingSenderId: "466234806796",
+  appId: "1:466234806796:web:1ec530255c620ea83e9429"
+};
+// ===========================================
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tk=n=>'৳'+(Math.round(n*100)/100).toLocaleString('en-IN');
+const pad=n=>String(n).padStart(2,'0');
+const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const today=()=>ds(new Date());
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const CHIPS=['Food','Rickshaw / CNG','Bus / Uber','Groceries','Cigarettes','Mobile recharge','Bills','Shopping','Medicine','Family','Rent'];
+const INCH=['Salary','Pocket money','Tuition','Freelance','Gift'];
+
+let items=[], col=null, local=false, kind='out', ddir='get';
+
+function periodStart(p){
+  const d=new Date(); d.setHours(0,0,0,0);
+  if(p==='day') return ds(d);
+  if(p==='week'){d.setDate(d.getDate()-((d.getDay()+1)%7));return ds(d)}
+  if(p==='month') return ds(new Date(d.getFullYear(),d.getMonth(),1));
+  if(p==='year') return ds(new Date(d.getFullYear(),0,1));
+  return '0000-01-01';
+}
+const txs=()=>items.filter(i=>i.k==='tx');
+const debts=()=>items.filter(i=>i.k==='debt');
+function sums(p){const s=periodStart(p),t=today();let out=0,inn=0;for(const x of txs())if(x.date>=s&&x.date<=t){x.kind==='out'?out+=x.amt:inn+=x.amt}return{out,inn}}
+
+/* ---------- storage (Firebase) ---------- */
+let fs=null, me=null, unsub=null;
+const ref=id=>doc(fs,'users',me,'items',id);
+async function save(obj){
+  const i=items.findIndex(x=>x.id===obj.id); i<0?items.push(obj):items[i]=obj; render();
+  if(!me){toast('Please sign in first');return}
+  try{await setDoc(ref(obj.id),obj)}catch(e){toast('Could not save — check your connection')}
+}
+async function del(id){
+  const o=items.find(x=>x.id===id); items=items.filter(x=>x.id!==id); render();
+  try{await deleteDoc(ref(id))}catch(e){toast('Could not delete')}
+  return o;
+}
+function gate(show){$('#gate').hidden=!show;$('.app').hidden=show}
+
+async function boot(){
+  render();
+  if(!FB_CONFIG){gate(true);$('#gmsg').textContent='Setup not finished: the Firebase config has not been added yet.';$('#gbtn').disabled=true;return}
+  const app=initializeApp(FB_CONFIG);
+  try{fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}catch(e){fs=getFirestore(app)}
+  const auth=getAuth(app), prov=new GoogleAuthProvider();
+  getRedirectResult(auth).catch(e=>{$('#gerr').textContent='Sign-in failed: '+(e.code||e.message)});
+  $('#gbtn').addEventListener('click',async()=>{
+    $('#gerr').textContent='';
+    try{await signInWithPopup(auth,prov)}
+    catch(e){
+      if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/cancelled-popup-request'].includes(e.code)) signInWithRedirect(auth,prov);
+      else if(e.code!=='auth/popup-closed-by-user') $('#gerr').textContent='Sign-in failed: '+(e.code||e.message);
+    }});
+  $('#out').addEventListener('click',()=>signOut(auth));
+  onAuthStateChanged(auth,u=>{
+    if(unsub){unsub();unsub=null} items=[]; render();
+    if(!u){me=null;gate(true);return}
+    me=u.uid; gate(false); $('#who').textContent=u.email||''; $('#sync').textContent='Loading your saved data…';
+    const timer=setTimeout(()=>{$('#sync').textContent='Still connecting… your data will appear when it loads.'},10000);
+    unsub=onSnapshot(collection(fs,'users',me,'items'),{includeMetadataChanges:true},snap=>{
+      clearTimeout(timer);
+      items=snap.docs.map(d=>({...d.data(),id:d.id}));
+      $('#sync').textContent=snap.metadata.fromCache?'Offline right now — changes will sync when you are back online':'✓ Saved to your account';
+      render();
+    },err=>{clearTimeout(timer);$('#sync').textContent='Could not load your data ('+(err.code||'error')+').'});
+  });
+}
+
+/* ---------- backup ---------- */
+function bkDownload(){
+  const blob=new Blob([JSON.stringify(items,null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='imbroke-backup-'+today()+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+async function bkImport(){
+  const msg=$('#bk-msg'); let arr;
+  try{arr=JSON.parse($('#bk-in').value.trim());if(!Array.isArray(arr))arr=arr.items}catch(e){msg.textContent='That doesn\'t look like a backup.';return}
+  if(!Array.isArray(arr)){msg.textContent='That doesn\'t look like a backup.';return}
+  const have=new Set(items.map(x=>x.id));
+  const add=arr.filter(x=>x&&typeof x.id==='string'&&(x.k==='tx'||x.k==='debt')&&typeof x.amt==='number'&&!have.has(x.id));
+  if(!add.length){msg.textContent='Nothing new to import.';return}
+  msg.textContent='Importing…';
+  try{
+    for(let i=0;i<add.length;i+=400){const b=writeBatch(fs);add.slice(i,i+400).forEach(x=>b.set(ref(x.id),x));await b.commit()}
+    msg.textContent=`Imported ${add.length} entries ✓`; $('#bk-in').value='';
+  }catch(e){msg.textContent='Import failed — check your connection.'}
+}
+$('#bk-dl').addEventListener('click',bkDownload);
+$('#bk-imp').addEventListener('click',bkImport);
+
+/* ---------- render ---------- */
+function render(){renderHome();renderHist();renderDebts()}
+
+function renderHome(){
+  let bal=0; for(const x of txs()) bal+=x.kind==='in'?x.amt:-x.amt;
+  const b=$('#bal'); b.textContent=(bal<0?'−':'')+tk(Math.abs(bal)); b.classList.toggle('neg',bal<0);
+  const m=sums('month'); const pct=m.inn?Math.min(100,m.out/m.inn*100):(m.out?100:0);
+  $('#mline').textContent=m.inn?`This month spent ${tk(m.out)} of ${tk(m.inn)} received (${Math.round(m.out/m.inn*100)}%)`:`This month spent ${tk(m.out)}`;
+  $('#mbar').style.width=pct+'%'; $('#mload').classList.toggle('hot',pct>=85);
+  $('#stats').innerHTML=[['day','Today'],['week','This week'],['month','This month'],['year','This year']].map(([p,l])=>{
+    const s=sums(p);return `<div class="stat"><h3>${l}</h3><div class="sp money">${tk(s.out)}</div><div class="ic money">+${tk(s.inn)} in</div></div>`}).join('');
+  // warnings
+  const t=pd(today()); const w=[];
+  for(const d of debts()){ if(d.done||!d.due)continue; const left=Math.round((pd(d.due)-t)/864e5); const rem=d.amt-(d.paid||0); if(rem<=0)continue;
+    if(d.dir==='give'&&left<=7) w.push(`Pay ${tk(rem)} to ${esc(d.who)} — ${left<0?Math.abs(left)+' days late':left===0?'due today':left+' days left'}`);
+    if(d.dir==='get'&&left<0) w.push(`${esc(d.who)} owes you ${tk(rem)} — ${Math.abs(left)} days past the date`);
+  }
+  $('#warn').hidden=!w.length; $('#warnl').innerHTML=w.map(x=>`<li>${x}</li>`).join('');
+  const r=[...txs()].sort(sorter).slice(0,6);
+  $('#recent').innerHTML=r.length?r.map(txRow).join(''):'<div class="empty">Nothing logged yet. Add your first entry on the left.</div>';
+}
+const sorter=(a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0);
+function txRow(x,noDate){
+  const lbl=(noDate||x.date===today())?'':`<span class="n">${pd(x.date).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span>`;
+  return `<div class="tx"><div><span class="w">${esc(x.what)}</span>${x.note?`<span class="n">${esc(x.note)}</span>`:''}${lbl}</div>
+  <div class="a money ${x.kind}">${x.kind==='in'?'+':'−'}${tk(x.amt)}</div><button class="x" data-del="${esc(x.id)}" aria-label="Delete ${esc(x.what)}">×</button></div>`;
+}
+
+function renderHist(){
+  const p=$('#h-p').value, q=$('#h-q').value.trim().toLowerCase(), s=periodStart(p), t=today();
+  const list=txs().filter(x=>x.date>=s&&(p==='all'||x.date<=t)&&(!q||(x.what+' '+(x.note||'')).toLowerCase().includes(q))).sort(sorter);
+  let out=0,inn=0; list.forEach(x=>x.kind==='out'?out+=x.amt:inn+=x.amt);
+  $('#h-sum').innerHTML=`<span>Spent <b class="money">${tk(out)}</b></span><span>Got <b class="money">${tk(inn)}</b></span><span class="muted">${list.length} entries</span>`;
+  if(!list.length){$('#h-list').innerHTML='<div class="empty">No entries here.</div>';return}
+  const g={}; list.forEach(x=>(g[x.date]??=[]).push(x));
+  $('#h-list').innerHTML=Object.keys(g).map(d=>{
+    const dayOut=g[d].reduce((a,x)=>a+(x.kind==='out'?x.amt:0),0);
+    return `<div class="day"><span>${pd(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</span><span class="money">−${tk(dayOut)}</span></div>`+g[d].map(x=>txRow(x,true)).join('');
+  }).join('');
+}
+
+function renderDebts(){
+  const all=debts(); let get=0,give=0;
+  all.forEach(d=>{if(d.done)return;const r=Math.max(0,d.amt-(d.paid||0));d.dir==='get'?get+=r:give+=r});
+  $('#d-get').textContent=tk(get); $('#d-give').textContent=tk(give);
+  const t=pd(today());
+  const card=d=>{
+    const paid=d.paid||0, rem=Math.max(0,d.amt-paid), pct=d.amt?Math.min(100,paid/d.amt*100):0;
+    const left=d.due?Math.round((pd(d.due)-t)/864e5):null;
+    const late=!d.done&&rem>0&&left!==null&&left<0;
+    const dueTxt=d.due?`Last date ${pd(d.due).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}`+(d.done?'':left<0?` · ${-left} days late`:left===0?' · today':` · ${left} days left`):'No last date';
+    const verb=d.dir==='get'?'got back':'paid';
+    return `<div class="dcard ${late?'late':''} ${d.done?'done':''}">
+      <div class="dh"><h3>${esc(d.who)}${d.done?'<span class="tag">done</span>':''}</h3><span class="money">${tk(rem)} left of ${tk(d.amt)}</span></div>
+      ${d.note?`<div class="muted">${esc(d.note)}</div>`:''}
+      <div class="load"><b style="width:${pct}%"></b></div>
+      <div class="muted">${tk(paid)} ${verb} · ${dueTxt}</div>
+      ${d.done?`<div class="acts"><button class="hand" data-reopen="${esc(d.id)}">Reopen</button><button class="x" data-del="${esc(d.id)}" aria-label="Delete">×</button></div>`:
+      `<form class="pay" data-pay="${esc(d.id)}"><input type="number" inputmode="decimal" min="0" step="any" placeholder="Amount ${verb}" aria-label="Amount ${verb}" required><button class="hand">+ Add</button></form>
+      <label class="chk"><input type="checkbox" data-cash="${esc(d.id)}" checked> ${d.dir==='get'?'Add to my balance':'Take out of my balance'}</label>
+      <div class="acts"><button class="hand" data-done="${esc(d.id)}">Mark done</button><button class="x" data-del="${esc(d.id)}" aria-label="Delete ${esc(d.who)}">×</button></div>`}
+    </div>`;
+  };
+  const by=(a,b)=>(a.done-b.done)||((a.due||'9999').localeCompare(b.due||'9999'));
+  const gets=all.filter(d=>d.dir==='get').sort(by), gives=all.filter(d=>d.dir==='give').sort(by);
+  $('#dlist').innerHTML=(!all.length?'<div class="empty">No Pabo or Dibo yet. Add one on the left.</div>':'')+
+    (gives.length?`<h2>Dibo · loans I owe</h2>${gives.map(card).join('')}`:'')+
+    (gets.length?`<h2>Pabo · people who owe me</h2>${gets.map(card).join('')}`:'');
+}
+
+/* ---------- events ---------- */
+function setKind(k){kind=k;$$('[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  $('#t-whatl').textContent=k==='out'?'Spent on what?':'Got it from where?';
+  $('#t-what').placeholder=k==='out'?'Lunch, rickshaw, bill…':'Salary, tuition, gift…';
+  $('#t-go').textContent=k==='out'?'Save spend':'Save income';
+  $('#chips').innerHTML=(k==='out'?CHIPS:INCH).map(c=>`<button type="button" class="chip">${c}</button>`).join('')}
+function setDir(d){ddir=d;$$('[data-d]').forEach(b=>b.classList.toggle('on',b.dataset.d===d));
+  $('#d-cashl').textContent=d==='get'?'I gave this cash now (take it out of my balance)':'I received this loan cash now (add it to my balance)'}
+
+$$('[data-k]').forEach(b=>b.addEventListener('click',()=>setKind(b.dataset.k)));
+$$('[data-d]').forEach(b=>b.addEventListener('click',()=>setDir(b.dataset.d)));
+$('#chips').addEventListener('click',e=>{if(e.target.matches('.chip')){$('#t-what').value=e.target.textContent;$('#t-amt').value?$('#t-note').focus():$('#t-amt').focus()}});
+
+$('#txf').addEventListener('submit',e=>{e.preventDefault();
+  const amt=parseFloat($('#t-amt').value); if(!(amt>0))return;
+  save({id:uid(),k:'tx',kind,amt,what:$('#t-what').value.trim(),note:$('#t-note').value.trim(),date:$('#t-date').value||today(),ts:Date.now()});
+  toast(kind==='out'?`Saved −${tk(amt)}`:`Saved +${tk(amt)}`);
+  $('#t-amt').value='';$('#t-what').value='';$('#t-note').value='';$('#t-date').value=today();$('#t-amt').focus()});
+
+$('#df').addEventListener('submit',e=>{e.preventDefault();
+  const amt=parseFloat($('#d-amt').value); if(!(amt>0))return; const who=$('#d-who').value.trim(), now=Date.now();
+  save({id:uid(),k:'debt',dir:ddir,who,amt,paid:0,pays:[],due:$('#d-due').value||'',note:$('#d-note').value.trim(),done:false,ts:now});
+  if($('#d-cash').checked) save({id:uid(),k:'tx',kind:ddir==='get'?'out':'in',amt,what:ddir==='get'?`Lent to ${who}`:`Loan from ${who}`,note:'',date:today(),ts:now,src:'debt'});
+  toast('Saved'); e.target.reset(); setDir(ddir)});
+
+document.addEventListener('submit',e=>{const f=e.target.closest('[data-pay]');if(!f)return;e.preventDefault();
+  const d=items.find(x=>x.id===f.dataset.pay); const amt=parseFloat(f.querySelector('input').value); if(!d||!(amt>0))return;
+  const pays=[...(d.pays||[]),{amt,date:today()}], paid=(d.paid||0)+amt;
+  const cash=document.querySelector(`[data-cash="${CSS.escape(d.id)}"]`)?.checked;
+  save({...d,pays,paid,done:paid>=d.amt});
+  if(cash) save({id:uid(),k:'tx',kind:d.dir==='get'?'in':'out',amt,what:d.dir==='get'?`Got back from ${d.who}`:`Loan paid to ${d.who}`,note:'',date:today(),ts:Date.now(),src:'debt'});
+  toast(paid>=d.amt?`All settled with ${d.who} ✓`:`${tk(amt)} recorded`)});
+
+let lastDel=null;
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button'); if(!t)return;
+  if(t.dataset.del){lastDel=await del(t.dataset.del);toast('Deleted',true)}
+  else if(t.dataset.done){const d=items.find(x=>x.id===t.dataset.done);if(d)save({...d,done:true})}
+  else if(t.dataset.reopen){const d=items.find(x=>x.id===t.dataset.reopen);if(d)save({...d,done:false})}
+  else if(t.dataset.jump){show(t.dataset.jump)}
+  else if(t.id==='undo'&&lastDel){save(lastDel);lastDel=null;$('#toast').hidden=true}
+});
+
+function show(v){$$('.menu button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  ['home','hist','debt'].forEach(x=>$('#v-'+x).hidden=x!==v); try{localStorage.setItem('takalog-tab',v)}catch(e){} window.scrollTo({top:0})}
+$$('.menu button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));
+$('#h-p').addEventListener('change',renderHist); $('#h-q').addEventListener('input',renderHist);
+
+let tt; function toast(m,undo){$('#toastm').textContent=m;$('#undo').hidden=!undo;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,undo?6000:2200)}
+
+$('#t-date').value=today(); setKind('out'); setDir('get');
+try{const v=localStorage.getItem('takalog-tab');if(v&&$('#v-'+v))show(v)}catch(e){}
+boot();
+}
+</script>
+</body>
+</html>
